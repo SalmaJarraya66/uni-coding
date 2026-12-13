@@ -1,55 +1,60 @@
-# uni-coding
-# 📱 DevConnect – Mobile Q&A for Developers
+# DevConnect
 
-## 💡 Overview
+A mobile-first Q&A API for developers: post programming questions tagged by language, answer them, accept a best answer, and upvote the most useful responses.
 
-DevConnect is a mobile-first platform that allows developers and students to ask questions, share knowledge, and collaborate in a friendly and supportive environment.
+## Context
 
-Inspired by platforms like Stack Overflow, DevConnect focuses on simplicity, real-time interaction, and a better mobile experience.
+A concept originally explored in [`SPEC.md`](SPEC.md) as a friendlier, mobile-first alternative to forum-style Q&A sites. This README covers what's actually implemented so far: the core Q&A backend.
 
----
+## Architecture
 
-## 🎯 Core Idea
+The Q&A rules (who may accept an answer, duplicate-upvote prevention, ranking) live in a framework-free Java module (`com.devconnect.domain`, `com.devconnect.service.QAEngine`), unit-tested with no Spring context involved. A Spring Boot layer (JPA entities, repositories, REST controllers) persists data and exposes the engine over HTTP.
 
-Users can:
+```
+src/main/java/com/devconnect/
+├── domain/       # Question, Answer — plain Java, no framework
+├── service/      # QAEngine (pure logic) + QAService (Spring adapter)
+├── entity/       # JPA entities
+├── repository/   # Spring Data repositories
+├── controller/   # REST endpoints
+├── dto/          # Request/response payloads
+└── config/       # Exception handling
+```
 
-* Ask programming-related questions
-* Choose a programming language for context
-* Receive answers from other users
-* Mark the most helpful answer
-* Engage in private discussions for deeper help
+## Tech stack
 
----
+Java 21 · Spring Boot 3.3 · Spring Data JPA · H2 (in-memory) · Maven · JUnit 4
 
-## 🚀 Key Features
+## Running it
 
-* ❓ Post questions with language tags
-* 💬 Answer questions and help others
-* ✅ Accept the best answer
-* ⬆️ Upvote useful answers
-* 🔒 Private chat for one-on-one help
-* 📱 Clean, mobile-first UI
+```bash
+mvn spring-boot:run
+```
 
----
+The API starts on `http://localhost:8080`. An H2 console is available at `/h2-console` (JDBC URL `jdbc:h2:mem:devconnect`).
 
-## 🌟 Goal
+## Running the tests
 
-To create a collaborative, beginner-friendly space where developers can:
+```bash
+mvn test
+```
 
-* Learn faster
-* Help each other
-* Avoid the toxicity and complexity of traditional forums
+`QAEngineTest` covers: accepting an answer (only the question's author may do it, and only for an answer to that question), duplicate-upvote prevention, rejecting self-upvotes, ranking (accepted answer first, then by upvote count), and case-insensitive language filtering ordered by recency.
 
----
+## API
 
-## 🛠️ Tech Direction (Planned)
+| Method | Endpoint                                       | Description                          |
+|--------|-------------------------------------------------|----------------------------------------|
+| GET    | `/api/users`                                    | List users                             |
+| POST   | `/api/users`                                    | Create a user (`username`)             |
+| GET    | `/api/questions?language=`                      | List questions, optionally by language |
+| POST   | `/api/questions`                                | Post a question                        |
+| GET    | `/api/questions/{id}`                           | Get a question                         |
+| POST   | `/api/questions/{id}/answers`                   | Post an answer                         |
+| GET    | `/api/questions/{id}/answers`                   | Ranked answers (accepted first, then by upvotes) |
+| POST   | `/api/questions/{id}/answers/{answerId}/accept` | Accept an answer (question author only) |
+| POST   | `/api/questions/answers/{answerId}/upvote`      | Upvote an answer                       |
 
-* Mobile: Android (Java / Kotlin)
-* Backend: Java (Spring Boot) or Firebase
-* Database: PostgreSQL / Firebase Firestore
+## Status
 
----
-
-## 📌 Status
-
-🚧 In early design phase
+Core Q&A engine complete and tested. Not yet built: authentication/sessions (requests currently take a plain `authorId` / `voterId`), the private one-on-one chat described in the original spec, and the mobile client.
